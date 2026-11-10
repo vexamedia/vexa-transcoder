@@ -9,7 +9,7 @@
 # Git sources are checked by commit id; tarballs by sha256.
 
 # Version of our builds: <FFmpeg version>-<Vexa revision>
-VEXA_VERSION=8.1.3-1
+VEXA_VERSION=8.1.3-2
 
 FFMPEG_REPO=https://github.com/FFmpeg/FFmpeg.git
 FFMPEG_TAG=n8.1.3

@@ -57,6 +57,7 @@ Applied after the patch series, in name order. They add the options vexa-server 
 | `0003` `inlineass` filter | `inlineass=...` (`font_size`, `outline`, `shadow`, `marginH`, `marginV`, `overrides`, `apply_overrides`, `font_name`, `font_path`, `fontconfig_file`, `fonts_dir`, `language`, `source`) | burns in the subtitle that `ffmpeg` itself decodes; sizes in 720p pixels |
 | `0004` `ffmpeg` tool | `-map_inlineass`, `-progressurl`, `-loglevel_server`, `-strict_ts` | selects the burned-in subtitle; reports to the server (streams, duration and progress every 0.5 s via HTTP PUT); sends log lines to the server (POST to `<progressurl>/log`); `-strict_ts 0` lets a stream repeat the previous timestamp |
 | `0005` Matroska demuxer | — | reads the track's IETF language tag (`LanguageBCP47`: `pt-BR`, `zh-Hans`) and prefers it over the legacy 3-letter one (`por`); an undetermined language stays `und`; this is what goes into the stream reports and the log |
+| `0006` segment muxer | — | a transcode that starts at an offset (seek or resume, `-ss N` with `-copyts`) cuts its segments at the right times: the start of the first segment was counted twice (once by Jellyfin's segment patch and once by FFmpeg), so HLS from the middle of a file produced one huge segment instead of one per second |
 
 Verified against the reference transcoder with the same commands: HLS segment list identical byte for byte, DASH
 manifests identical (apart from timestamps), copied audio identical byte for byte, identical log messages and the same
