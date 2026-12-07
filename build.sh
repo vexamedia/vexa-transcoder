@@ -138,6 +138,9 @@ fetch_all() {
     fetch_git zimg "$ZIMG_REPO" "$ZIMG_COMMIT"
     fetch_tar lame "$LAME_URL" "$LAME_SHA256"
     fetch_tar gperf "$GPERF_URL" "$GPERF_SHA256"
+    if [ "$OS" != Windows ]; then
+        fetch_tar openssl "$OPENSSL_URL" "$OPENSSL_SHA256"
+    fi
     if [ "$OS" = Windows ]; then
         fetch_tar libiconv "$LIBICONV_URL" "$LIBICONV_SHA256"
         case "$(uname -m)" in
@@ -218,6 +221,25 @@ build_libiconv() {
     make -j"$JOBS"
     make install
     done_step libiconv "$LIBICONV_SHA256"
+}
+
+# TLS for https/rtmpts on Linux and macOS (Windows uses built-in Schannel).
+build_openssl() {
+    [ "$OS" = Windows ] && return 0
+    step openssl "$OPENSSL_SHA256" || return 0
+    workdir openssl
+    local target=()
+    case "$OS:$CPU" in
+        Linux:x86_64)  target=(linux-x86_64) ;;
+        Linux:aarch64) target=(linux-aarch64) ;;
+        Darwin:x86_64) target=(darwin64-x86_64) ;;
+        Darwin:arm64)  target=(darwin64-arm64) ;;
+    esac
+    ./Configure "${target[@]}" threads no-shared no-dso no-comp no-tests no-docs no-legacy no-ssl3 \
+        --prefix="$PREFIX" --libdir=lib --openssldir=/etc/ssl
+    make -j"$JOBS" build_sw
+    make install_sw
+    done_step openssl "$OPENSSL_SHA256"
 }
 
 build_x264() {
@@ -465,9 +487,9 @@ build_ffmpeg() {
              --enable-libass --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libharfbuzz
              --enable-libzimg)
     case "$OS" in
-        Linux)   c+=(--extra-ldflags="-L$PREFIX/lib -static") ;;
-        Darwin)  c+=(--extra-ldflags="-L$PREFIX/lib" --cc=clang --cxx=clang++) ;;
-        Windows) c+=(--extra-ldflags="-L$PREFIX/lib -static" --enable-cross-compile --target-os=mingw32
+        Linux)   c+=(--enable-openssl --extra-ldflags="-L$PREFIX/lib -static") ;;
+        Darwin)  c+=(--enable-openssl --extra-ldflags="-L$PREFIX/lib" --cc=clang --cxx=clang++) ;;
+        Windows) c+=(--enable-schannel --extra-ldflags="-L$PREFIX/lib -static" --enable-cross-compile --target-os=mingw32
                      --arch="$CPU" --cross-prefix="$CROSS-" --cc="$CROSS-clang" --cxx="$CROSS-clang++"
                      --pkg-config=pkg-config) ;;
     esac
@@ -490,6 +512,7 @@ case "${1:-build}" in
         mkdir -p "$PREFIX/lib/pkgconfig"
         build_zlib
         build_libiconv
+        build_openssl
         build_x264
         build_x265
         build_dav1d

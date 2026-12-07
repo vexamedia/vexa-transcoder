@@ -15,6 +15,9 @@ for e in libx264 libx265 libopus libmp3lame; do
     $d -hide_banner -encoders | grep -q " $e " || { echo "missing encoder $e"; exit 1; }
 done
 $d -hide_banner -decoders | grep -q ' libdav1d ' || { echo "missing decoder libdav1d"; exit 1; }
+for p in https tls; do
+    $d -hide_banner -protocols | tr -d '\r' | grep -qx "  $p" || { echo "missing protocol $p"; exit 1; }
+done
 for o in segment_list_unfinished segment_list_separate_stream_times manifest_name skip_to_segment delete_removed \
          progressurl loglevel_server map_inlineass strict_ts; do
     $d -hide_banner -h full | grep -q -- "-$o" || { echo "missing option -$o"; exit 1; }
